@@ -1,0 +1,4 @@
+# 开发模式下联调自动更新：ELECTRON_LAB_DEV_UPDATE=1 npm run dev
+provider: generic
+url: http://127.0.0.1:8899/
+updaterCacheDirName: electronlab-updater

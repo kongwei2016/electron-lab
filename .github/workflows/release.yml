@@ -1,0 +1,65 @@
+# 发布：推送 v* 标签后在 macOS / Windows 上签名打包，并上传到 GitHub Release（草稿）。
+# 自动更新使用 generic provider：把 Release 中的 latest*.yml、安装包、.blockmap 同步到更新服务器
+# （electron-builder.yml 中 publish.url 指向的地址）即可让已安装的客户端检测到新版本。
+#
+# 需要的 secrets（未配置时生成未签名包，macOS 将无法自动更新）：
+#   macOS:   MAC_CSC_LINK（Developer ID .p12 的 base64）、MAC_CSC_KEY_PASSWORD、
+#            APPLE_ID、APPLE_APP_SPECIFIC_PASSWORD、APPLE_TEAM_ID（公证）
+#   Windows: WIN_CSC_LINK、WIN_CSC_KEY_PASSWORD（或改用 Azure Trusted Signing）
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            args: --mac --arm64 --x64
+          - os: windows-latest
+            args: --win --x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: npx electron-builder ${{ matrix.args }} --publish never
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        run: npx electron-builder ${{ matrix.args }} --publish never
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+
+      - name: Upload to GitHub Release (draft)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --title "$TAG" --notes "ElectronLab $TAG"
+          shopt -s nullglob
+          gh release upload "$TAG" release/*/*.dmg release/*/*.zip release/*/*.exe release/*/*.blockmap release/*/latest*.yml --clobber

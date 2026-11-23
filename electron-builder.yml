@@ -1,0 +1,108 @@
+# electron-builder 打包配置（Windows NSIS 安装包 / macOS dmg + zip）
+# 文档：https://www.electron.build/configuration
+appId: com.electronlab.desktop
+productName: ElectronLab
+copyright: Copyright © 2026 ElectronLab
+
+directories:
+  output: release/${version}
+  buildResources: build
+
+# 只打包构建产物（依赖已由 electron-vite 打进 bundle；dependencies 中的 electron-updater 会自动带上）
+files:
+  - out/**/*
+  - '!out/**/*.map'
+  - package.json
+
+asar: true
+
+# FFmpeg 二进制放在 asar 之外（可执行文件不能在 asar 内运行）
+# 注意使用 ${os}（目标平台 mac/win/linux），${platform} 展开的是构建机平台，交叉打包会出错
+extraResources:
+  - from: resources/bin/${os}-${arch}
+    to: bin
+  - from: resources/icons
+    to: icons
+
+# 打包前按目标平台/架构下载对应的 ffmpeg + ffprobe
+beforePack: scripts/before-pack.cjs
+
+# Electron Fuses：在二进制层面关闭调试/注入入口（签名前翻转）
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  loadBrowserProcessSpecificV8Snapshot: false
+  grantFileProtocolExtraPrivileges: false
+  # 翻转 fuse 会改动二进制、使原 ad-hoc 签名失效；Apple Silicon 会直接 SIGKILL 签名无效的程序。
+  # 无证书本地打包时重新做 ad-hoc 签名；配置了 Developer ID 时 electron-builder 之后会用正式证书覆盖
+  resetAdHocDarwinSignature: true
+
+mac:
+  category: public.app-category.video
+  target:
+    - target: dmg
+    # zip 是 macOS 自动更新（Squirrel.Mac）必需的产物
+    - target: zip
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  # 配置 APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID 后改为 true 进行公证
+  notarize: false
+  protocols:
+    - name: ElectronLab
+      schemes: [electronlab]
+  # 仅加入「打开方式」列表，不抢占系统默认播放器
+  fileAssociations:
+    - ext: [mp4, m4v, mov, mkv, webm, avi]
+      name: Video
+      role: Viewer
+      rank: Alternate
+  extendInfo:
+    NSDesktopFolderUsageDescription: 需要访问桌面中的视频文件
+    NSDocumentsFolderUsageDescription: 需要访问文稿中的视频文件
+    NSDownloadsFolderUsageDescription: 需要访问下载目录中的视频文件
+    NSRemovableVolumesUsageDescription: 需要访问移动硬盘中的视频文件
+    NSNetworkVolumesUsageDescription: 需要访问网络磁盘中的视频文件
+
+dmg:
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  executableName: ElectronLab
+  artifactName: ${productName}-${version}-win-${arch}-setup.${ext}
+  # 代码签名：设置 CSC_LINK / CSC_KEY_PASSWORD 环境变量（或配置 azureSignOptions）后自动签名
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: ElectronLab
+  uninstallDisplayName: ${productName}
+  deleteAppDataOnUninstall: false
+  differentialPackage: true
+  # 安装时注册 electronlab:// 协议，卸载时清理
+  include: build/installer.nsh
+
+linux:
+  target: [AppImage]
+  category: AudioVideo
+  protocols:
+    - name: ElectronLab
+      schemes: [electronlab]
+
+# 自动更新源（electron-updater 读取打包进应用的 app-update.yml）
+# 本地联调：npm run update-server 后把新版本产物放到 release/updates 目录
+publish:
+  provider: generic
+  url: http://127.0.0.1:8899/
+  channel: latest

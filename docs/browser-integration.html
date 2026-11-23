@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ElectronLab 浏览器集成示例</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f6f8;
+        --card: #fff;
+        --text: #1d2129;
+        --muted: #6b7280;
+        --border: #e3e6eb;
+        --primary: #3b6cf6;
+        --ok: #2bb673;
+        --bad: #e5484d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14161b;
+          --card: #1b1e25;
+          --text: #e6e8eb;
+          --muted: #9aa3af;
+          --border: #2a2e37;
+          --primary: #4f8cff;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 32px 16px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        display: grid;
+        gap: 16px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px 20px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 6px 0;
+        color: var(--muted);
+      }
+      code {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: inherit;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      a.btn,
+      button {
+        display: inline-block;
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--primary);
+        background: var(--primary);
+        color: #fff;
+        text-decoration: none;
+        cursor: pointer;
+        font: inherit;
+      }
+      button.secondary,
+      a.secondary {
+        background: transparent;
+        color: var(--primary);
+      }
+      #status {
+        font-weight: 600;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      pre {
+        background: rgba(127, 127, 127, 0.1);
+        padding: 10px;
+        border-radius: 6px;
+        overflow: auto;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>ElectronLab 浏览器集成示例</h1>
+        <p>演示网页与桌面客户端的两种交互方式：自定义协议唤起（单向）与本地 HTTP 桥（双向探测 / 请求）。</p>
+      </header>
+
+      <section>
+        <h2>1. 检测客户端是否在运行（本地 HTTP 桥）</h2>
+        <p>
+          请求 <code>http://127.0.0.1:37651/api/ping</code>。直接用浏览器打开本文件时 Origin 为
+          <code>null</code>，已在默认白名单中。
+        </p>
+        <div class="row">
+          <button id="ping">检测客户端</button>
+        </div>
+        <p id="status">尚未检测</p>
+      </section>
+
+      <section>
+        <h2>2. 通过自定义协议唤起客户端</h2>
+        <p>客户端未运行时由系统启动；已运行时转交给现有实例（单实例锁）。打开文件前客户端会弹窗二次确认。</p>
+        <input id="path" placeholder="视频的绝对路径，例如 /Users/me/Movies/demo.mp4 或 C:\Videos\demo.mp4" />
+        <div class="row">
+          <a class="btn" id="openLink" href="#">electronlab://open 打开视频</a>
+          <a class="btn secondary" href="electronlab://navigate?page=settings">electronlab://navigate 打开设置</a>
+          <a class="btn secondary" href="electronlab://navigate?page=diagnostics">打开诊断页</a>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. 通过本地 HTTP 桥请求打开文件</h2>
+        <p>
+          POST <code>/api/open</code>（JSON），客户端校验来源后弹窗确认。适合「客户端已运行」的场景，可拿到请求结果。
+        </p>
+        <div class="row">
+          <button class="secondary" id="bridgeOpen">通过本地桥打开上面的路径</button>
+        </div>
+        <pre id="log">// 结果会显示在这里</pre>
+      </section>
+    </main>
+
+    <script>
+      const BRIDGE = 'http://127.0.0.1:37651'
+      const $ = (id) => document.getElementById(id)
+      const log = (msg) => ($('log').textContent = typeof msg === 'string' ? msg : JSON.stringify(msg, null, 2))
+
+      $('ping').onclick = async () => {
+        const el = $('status')
+        try {
+          const res = await fetch(`${BRIDGE}/api/ping`, { signal: AbortSignal.timeout(1500) })
+          const data = await res.json()
+          el.textContent = `客户端运行中：${data.app} v${data.version}`
+          el.className = 'ok'
+        } catch {
+          el.textContent = '未检测到客户端（未安装、未运行，或已在设置中关闭本地 HTTP 桥）'
+          el.className = 'bad'
+        }
+      }
+
+      $('openLink').onclick = (e) => {
+        const p = $('path').value.trim()
+        if (!p) {
+          e.preventDefault()
+          alert('请先填写视频的绝对路径')
+          return
+        }
+        e.currentTarget.href = `electronlab://open?path=${encodeURIComponent(p)}`
+      }
+
+      $('bridgeOpen').onclick = async () => {
+        const p = $('path').value.trim()
+        if (!p) return alert('请先填写视频的绝对路径')
+        try {
+          const res = await fetch(`${BRIDGE}/api/open`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ paths: [p] })
+          })
+          log({ status: res.status, body: await res.json() })
+        } catch (err) {
+          log(`请求失败：${err.message}`)
+        }
+      }
+    </script>
+  </body>
+</html>

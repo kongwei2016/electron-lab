@@ -1,0 +1,7 @@
+out
+release
+dist
+node_modules
+resources/bin
+test-results
+package-lock.json

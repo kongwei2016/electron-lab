@@ -1,4 +1,5 @@
 import { request } from 'node:http'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { AppError } from '@shared/errors'
 import type { TaskInfo } from '@shared/types'
@@ -47,8 +48,10 @@ describe('ffprobe 解析', () => {
   })
 
   it('分段导出文件命名', () => {
-    expect(numberedPath('/a/out.mp4', 3, 12)).toBe('/a/out_03.mp4')
-    expect(numberedPath('/a/out.mp4', 7, 120)).toBe('/a/out_007.mp4')
+    // 输出路径按当前平台拼接（Windows 为反斜杠），期望值同样用 join 计算
+    const out = join('/a', 'out.mp4')
+    expect(numberedPath(out, 3, 12)).toBe(join('/a', 'out_03.mp4'))
+    expect(numberedPath(out, 7, 120)).toBe(join('/a', 'out_007.mp4'))
   })
 })
 

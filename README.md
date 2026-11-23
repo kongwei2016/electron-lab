@@ -83,6 +83,16 @@ docs/          架构文档、浏览器集成示例页
 
 生产环境把 `electron-builder.yml` 中 `publish.url` 改为真实的更新服务器地址。**macOS 安装更新要求 Developer ID 签名**；Windows 未签名也能更新，但建议签名以避免 SmartScreen 拦截。
 
+## 持续集成与发布
+
+| 触发方式                                | 工作流                                         | 做什么                                                                                    |
+| --------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 推送到 `main`、提交 PR                  | [`ci.yml`](.github/workflows/ci.yml)           | 在 Windows + macOS 上执行 lint、类型检查、单元 / 集成测试、构建、E2E；**不打包**          |
+| 手动触发（Actions → CI → Run workflow） | [`ci.yml`](.github/workflows/ci.yml)           | 测试通过后构建未签名安装包（macOS arm64 + x64、Windows x64），作为产物上传，**保留 7 天** |
+| 推送 `v*` 标签（如 `v0.2.0`）           | [`release.yml`](.github/workflows/release.yml) | 测试后签名打包，上传到 GitHub Release（草稿）                                             |
+
+打包只在手动触发或发版时进行：每次安装包约 0.5GB，私有仓库的 macOS 构建按 10 倍时长计费，每次推送都打包会很快耗尽 Actions 额度和产物存储空间。签名所需的 secrets 见 `release.yml` 文件头注释；未配置时生成未签名安装包。
+
 ## 常见问题
 
 - **在 VS Code 等编辑器的终端中启动 Electron 立即退出、或表现得像 Node**：环境中可能存在 `ELECTRON_RUN_AS_NODE=1`，执行 `unset ELECTRON_RUN_AS_NODE` 后重试（E2E 辅助函数已自动处理）。

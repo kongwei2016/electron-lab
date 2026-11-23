@@ -133,7 +133,13 @@ test('快速模式 + 每段单独导出', async () => {
 
 test('各页面正常渲染', async () => {
   const checks: Record<string, () => Promise<void>> = {
-    files: () => expect(page.getByTestId('file-row').first()).toBeVisible(),
+    // 文件页默认打开系统「视频」目录，CI 机器上该目录为空；跳转到测试工作目录（含测试视频）再断言，
+    // 不依赖机器上已有的文件，同时覆盖地址栏输入路径跳转
+    files: async () => {
+      await page.getByLabel('路径').fill(work)
+      await page.getByLabel('路径').press('Enter')
+      await expect(page.getByTestId('file-row').filter({ hasText: '样例 视频.mp4' })).toBeVisible()
+    },
     apps: () => expect(page.getByTestId('app-grid')).toBeVisible(),
     settings: () => expect(page.getByTestId('perm-list')).toBeVisible(),
     diagnostics: () => expect(page.getByTestId('service-state')).toHaveText('ready')

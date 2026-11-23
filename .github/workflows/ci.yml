@@ -1,10 +1,13 @@
-# 持续集成：Windows + macOS 双平台执行 lint / 类型检查 / 单元 + 集成测试 / E2E，并产出安装包
+# 持续集成：每次推送 / PR 在 Windows + macOS 上执行 lint / 类型检查 / 单元 + 集成测试 / E2E。
+# 打包（约 0.5GB 安装包）只在手动触发时进行：Actions → CI → Run workflow；
+# 正式发版请推送 v* 标签，由 release.yml 签名打包并上传到 GitHub Release。
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -42,8 +45,11 @@ jobs:
         with:
           name: test-results-${{ matrix.os }}
           path: test-results/
+          retention-days: 7
 
   package:
+    # 仅手动触发时打包，避免每次推送都消耗 macOS 分钟数与产物存储额度
+    if: github.event_name == 'workflow_dispatch'
     needs: test
     strategy:
       fail-fast: false
@@ -76,3 +82,4 @@ jobs:
             release/*/*.blockmap
             release/*/latest*.yml
           if-no-files-found: error
+          retention-days: 7

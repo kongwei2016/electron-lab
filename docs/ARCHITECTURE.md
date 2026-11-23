@@ -182,4 +182,4 @@ flowchart LR
 | 单元测试 | Vitest                 | 时间轴运算、时间格式、FFmpeg 参数构建与进度解析、RPC、JsonStore（原子写 / 损坏恢复 / 迁移）、配置容错、PathGuard（含软链逃逸）、Range 解析、深链接解析、任务队列、HTTP 桥（CORS / Host / CSRF） |
 | 集成测试 | Vitest + 真实 FFmpeg   | 探测、缩略图缓存、波形、快速导出、多源精确导出（不同分辨率 / 帧率 / 有无音轨）、分段导出、取消不留半成品、预览代理                                                                              |
 | E2E      | Playwright（Electron） | 安全基线、IPC 防护、导入 → 多段剪辑 → 撤销重做 → 两种模式导出并校验时长、各页面渲染、服务崩溃自愈、配置持久化、HTTP 桥、深链接（第二实例转交）、异常监控、预览代理、渲染进程崩溃恢复            |
-| CI       | GitHub Actions         | Windows + macOS 矩阵执行全部检查并产出安装包；打标签自动签名发布                                                                                                                                |
+| CI       | GitHub Actions         | 每次推送 / PR 在 Windows + macOS 矩阵上执行全部检查；安装包在手动触发时构建（产物保留 7 天）；推送 v\* 标签自动签名发布                                                                         |

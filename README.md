@@ -18,7 +18,11 @@
 
 ## 快速开始
 
-环境要求：Node.js ≥ 20.19（推荐 22），macOS 12+ 或 Windows 10+。
+环境要求：Node.js ≥ 22.13（推荐 24），macOS 12+ 或 Windows 10+。
+
+- Electron 45 的 npm 包（含其下载器 `@electron/get`）要求 Node ≥ 22.12，ESLint 10 在 22.x 上要求 ≥ 22.13。这里指的是开发机上的 Node；应用运行时使用 Electron 自带的 Node 24，最终用户无需安装 Node。
+- 项目根目录的 `.nvmrc` 指定了 Node 24：使用 fnm / nvm 时执行 `fnm use` 或 `nvm use` 即可切换（fnm 配置了 `--use-on-cd` 时进入目录会自动切换）。
+- CI 使用 Node 22，用来覆盖最低支持的版本线。
 
 ```bash
 npm install        # postinstall 会按当前平台下载 ffmpeg / ffprobe 到 resources/bin

@@ -16,22 +16,29 @@
 | 6   | 启动速度、内存、交互性能；日志、异常监控、自动化测试       | [`src/main/perf.ts`](src/main/perf.ts)、[`src/main/logger.ts`](src/main/logger.ts)、[`src/main/monitor.ts`](src/main/monitor.ts)、诊断页；[`tests/`](tests/)（单元 / 集成 / E2E）                                                                                                                                                                                  |
 | 7   | 本地视频剪辑页面：预览、多段剪辑                           | [`src/renderer/src/pages/editor/`](src/renderer/src/pages/editor/) + [`src/service/jobs.ts`](src/service/jobs.ts)                                                                                                                                                                                                                                                  |
 
-## 快速开始
+## 环境安装
 
-环境要求：Node.js ≥ 22.13（推荐 24），macOS 12+ 或 Windows 10+。
+环境要求：Node.js ≥ 22.13（推荐 24），macOS 12+ 或 Windows 10+。最终用户不用装 Node——打包后的应用运行时用的是 Electron 自带的 Node 24。
 
-- Electron 45 的 npm 包（含其下载器 `@electron/get`）要求 Node ≥ 22.12，ESLint 10 在 22.x 上要求 ≥ 22.13。这里指的是开发机上的 Node；应用运行时使用 Electron 自带的 Node 24，最终用户无需安装 Node。
-- 项目根目录的 `.nvmrc` 指定了 Node 24：使用 fnm / nvm 时执行 `fnm use` 或 `nvm use` 即可切换（fnm 配置了 `--use-on-cd` 时进入目录会自动切换）。
-- CI 使用 Node 22，用来覆盖最低支持的版本线。
+- Electron 45 的 npm 包（含其下载器 `@electron/get`）要求 Node ≥ 22.12，ESLint 10 在 22.x 上要求 ≥ 22.13；这里说的是开发机上的 Node。
+- 项目根目录的 `.nvmrc` 指定 Node 24：用 fnm / nvm 时执行 `fnm use` 或 `nvm use` 切换（fnm 配了 `--use-on-cd` 时进目录会自动切）。
+- CI 用 Node 22，覆盖最低支持的版本线。
+
+国内网络慢的话先设镜像再装（Electron 二进制和 FFmpeg 都从国内拉）：
 
 ```bash
+export ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
+export FFMPEG_BINARIES_URL=https://registry.npmmirror.com/-/binary/ffmpeg-static
 npm install        # postinstall 会按当前平台下载 ffmpeg / ffprobe 到 resources/bin
-npm run dev        # 开发模式（Vite HMR）
 ```
 
-> 首次运行 Electron 时会自动下载其二进制（Electron 45 起改为按需下载）。
-> 国内网络可设置镜像：`ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`、
-> `FFMPEG_BINARIES_URL=https://registry.npmmirror.com/-/binary/ffmpeg-static`。
+首次运行 Electron 时会自动下载它的二进制（Electron 45 起改为按需下载）。装完找不到 FFmpeg 时，执行 `npm run fetch:ffmpeg`，或在「设置 → 高级」里指定系统已安装的 ffmpeg / ffprobe。
+
+## 快速开始
+
+```bash
+npm run dev        # 开发模式（Vite HMR）
+```
 
 ## 剪辑器用法
 
